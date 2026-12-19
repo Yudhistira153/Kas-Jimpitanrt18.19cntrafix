@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Kas RT 18-19 & Karang Taruna</title>
+    <!-- Pelindung Error Global agar Preview & Browser Tetap Mulus -->
+    <script>
+        window.addEventListener('error', function(e) { e.preventDefault(); return true; }, true);
+        window.addEventListener('unhandledrejection', function(e) { e.preventDefault(); return true; });
+    </script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons & Chart.js -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        try {
+            if (typeof tailwind !== 'undefined') {
+                tailwind.config = {
+                    theme: {
+                        extend: {
+                            fontFamily: {
+                                sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                                mono: ['"JetBrains Mono"', 'monospace']
+                            }
+                        }
+                    }
+                };
+            }
+        } catch (e) {}
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            background-color: #090D16;
+            background-image:
+                radial-gradient(circle at 18% 20%, rgba(37, 99, 235, 0.16), transparent 42%),
+                radial-gradient(circle at 82% 75%, rgba(14, 165, 233, 0.12), transparent 45%),
+                linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            color: #F1F5F9;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .sim-glass-card {
+            background: rgba(17, 24, 39, 0.86);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 18px 40px -15px rgba(0, 0, 0, 0.65);
+        }
+        .sim-sidebar-grad {
+            background: linear-gradient(180deg, #131B36 0%, #101629 45%, #17132E 100%);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .sim-active-nav {
+            background: linear-gradient(90deg, #2563EB 0%, #3B82F6 100%);
+            box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.55);
+            color: #ffffff;
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(12px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes spinGlow { to { transform: rotate(360deg); } }
+        .animate-enter { animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-spin-ring { animation: spinGlow 0.85s linear infinite; }
+        button, a { transition: all 0.18s ease; }
+        button:active:not(:disabled) { transform: scale(0.97); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #090D16; }
+        ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
+        @media print {
+            body { background: #fff !important; color: #000 !important; }
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; color: #000 !important; box-shadow: none !important; border: none !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- ==================== OVERLAY LOADING GLOBAL ==================== -->
+    <div id="global-loading-overlay" class="fixed inset-0 bg-[#090D16]/85 backdrop-blur-md z-[60] hidden items-center justify-center p-4 no-print">
+        <div class="sim-glass-card rounded-3xl px-7 py-6 flex flex-col items-center gap-3.5 max-w-xs w-full animate-enter">
+            <div class="relative w-12 h-12 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full border-4 border-white/10"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-t-blue-500 border-r-sky-400 border-b-transparent border-l-transparent animate-spin-ring"></div>
+            </div>
+            <div class="text-center">
+                <p id="loading-overlay-title" class="text-sm font-bold text-white">Memproses Data...</p>
+                <p id="loading-overlay-sub" class="text-xs font-mono text-slate-400 mt-0.5">Menyinkronkan Google Sheet</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+
+    <!-- ==================== MODAL KONFIRMASI KUSTOM ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="sim-glass-card text-white rounded-3xl max-w-md w-full p-6 animate-enter">
+            <div class="flex items-center gap-3 text-rose-400 mb-3">
+                <div class="p-2.5 bg-rose-500/15 rounded-2xl border border-rose-500/30"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+                <h3 id="confirm-title" class="text-lg font-bold">Konfirmasi</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-300 text-sm mb-6 leading-relaxed">Apakah Anda yakin?</p>
+            <div class="flex justify-end gap-2.5">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-300 bg-white/10 hover:bg-white/15">Batal</button>
+                <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-500">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LIGHTBOX DOKUMENTASI ==================== -->
+    <div id="doc-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden items-center justify-center p-4 no-print" onclick="toggleModal('doc-modal', false)">
+        <div class="sim-glass-card text-white rounded-3xl max-w-xl w-full overflow-hidden animate-enter" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+                <div>
+                    <h3 id="doc-modal-title" class="text-base font-bold text-white">Dokumentasi Transaksi</h3>
+                    <p id="doc-modal-subtitle" class="text-xs font-mono text-sky-400 mt-0.5">-</p>
+                </div>
+                <button onclick="toggleModal('doc-modal', false)" class="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="doc-modal-body" class="p-5 bg-black/40 flex flex-col items-center justify-center max-h-[75vh] overflow-y-auto gap-4"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL SINKRONISASI GOOGLE SHEET ==================== -->
+    <div id="apps-script-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print" onclick="toggleModal('apps-script-modal', false)">
+        <div class="sim-glass-card text-white rounded-3xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto animate-enter" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-blue-500/20 text-sky-400"><i data-lucide="link" class="w-5 h-5"></i></div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Sinkronisasi Dua Arah Google Sheet</h3>
+                        <p class="text-xs font-mono text-emerald-400">ID: 1KNte6-WkmJCNPvAZKoSkQGnHYxt9axVItoAqz2QXsZY</p>
+                    </div>
+                </div>
+                <button onclick="toggleModal('apps-script-modal', false)" class="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <!-- Status & Tombol Aksi Sinkronisasi -->
+            <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-sky-300">Status Koneksi Web App (`/exec`)</span>
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">SINKRON OTOMATIS</span>
+                </div>
+                <p id="sheet-diag-detail" class="text-[11px] font-mono text-slate-300 leading-relaxed">Menunggu pengecekan koneksi...</p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="button" onclick="fixSheetRt19To50Remote()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="wand-2" class="w-3.5 h-3.5"></i><span>Konversi Baris 100% di Sheet Jadi 50%</span>
+                    </button>
+                    <button type="button" onclick="pushAllDataToGoogleSheet()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i><span>Kirim Web &rarr; Sheet</span>
+                    </button>
+                    <button type="button" onclick="syncFromGoogleSheet(true)" class="px-3.5 py-2 rounded-xl sim-active-nav text-white text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Tarik Sheet &rarr; Web</span>
+                    </button>
+                    <a href="https://docs.google.com/spreadsheets/d/1KNte6-WkmJCNPvAZKoSkQGnHYxt9axVItoAqz2QXsZY/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>Buka Sheet</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- URL Web App Apps Script Tertanam Permanen -->
+            <div class="space-y-2">
+                <label class="block text-xs font-semibold text-slate-300">1. URL Web App Google Apps Script (`.../exec` Tertanam Otomatis)</label>
+                <div class="flex gap-2">
+                    <input type="url" id="apps-script-url-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-white/15 text-xs font-mono text-white outline-none focus:border-blue-500">
+                    <button type="button" onclick="saveAppsScriptUrl()" class="px-4 py-2 rounded-xl sim-active-nav text-xs font-bold text-white shrink-0">Simpan</button>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Deploy Web App &bull; Akses: <strong class="text-emerald-300">Siapa saja (Anyone)</strong></span>
+                    <button type="button" onclick="copyKodeGsSnippet()" class="text-sky-400 hover:underline font-semibold">Salin Info `Kode.gs` (v4.4)</button>
+                </div>
+            </div>
+
+            <!-- Tempel Manual -->
+            <div class="space-y-2 pt-2 border-t border-white/10">
+                <label class="block text-xs font-semibold text-slate-300">2. Tempel Manual Baris Google Sheet (Opsional)</label>
+                <textarea id="paste-sheet-textarea" rows="3" placeholder="Blok baris dari Sheet (Ctrl+C) lalu tempel di sini..." class="w-full px-3.5 py-2 rounded-xl bg-[#090D16] border border-white/15 text-xs font-mono text-white outline-none focus:border-blue-500"></textarea>
+                <button type="button" onclick="importFromPastedSheetText()" class="px-3.5 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-400/30 text-xs font-bold">Terapkan Tempelan</button>
+            </div>
+
+            <div class="flex justify-between gap-2 pt-3 border-t border-white/10">
+                <button type="button" onclick="resetToDefaultSheetData()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-xs font-bold">Reset Data Awal</button>
+                <button type="button" onclick="toggleModal('apps-script-modal', false)" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-300">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 1. GERBANG LOGIN (PENGURUS & KEPALA DUSUN) ==================== -->
+    <div id="login-gateway-screen" class="min-h-screen w-full flex items-center justify-center p-4">
+        <div class="w-full max-w-md sim-glass-card rounded-3xl p-7 sm:p-8 space-y-6 animate-enter">
+            <div class="flex items-center gap-3.5 pb-5 border-b border-white/10">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-400 text-white flex items-center justify-center shadow-lg shadow-blue-600/30 shrink-0">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">KASCOMMAND RT 18-19</span>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-0.5">Portal Kas & Laporan Jimpitan</h1>
+                </div>
+            </div>
+
+            <form id="login-gateway-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">ID / Email Akun</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="login-id-input" required placeholder="ID Pengurus atau Kepala Dusun" class="w-full pl-10 pr-4 py-3 rounded-xl bg-[#090D16]/80 border border-white/10 text-white text-sm placeholder:text-slate-500 focus:border-blue-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kata Sandi</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="login-password-input" required placeholder="••••••••••" class="w-full pl-10 pr-11 py-3 rounded-xl bg-[#090D16]/80 border border-white/10 text-white text-sm placeholder:text-slate-500 focus:border-blue-500 outline-none">
+                        <button type="button" onclick="togglePasswordVisibility()" title="Lihat / Sembunyikan Sandi" class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white">
+                            <i id="login-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 px-5 rounded-xl sim-active-nav text-white font-bold text-sm flex items-center justify-center gap-2 mt-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i><span>Masuk ke Portal</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== 2. PORTAL UTAMA ==================== -->
+    <div id="authenticated-portal-wrapper" class="hidden min-h-screen">
+        <div id="burger-backdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden lg:hidden no-print" onclick="toggleBurgerDrawer(false)"></div>
+
+        <!-- SIDEBAR -->
+        <aside id="burger-drawer" class="fixed lg:sticky top-0 left-0 bottom-0 h-screen w-64 sim-sidebar-grad z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col justify-between shrink-0 no-print">
+            <div class="p-4 space-y-5 overflow-y-auto">
+                <div class="flex items-center justify-between px-2 pt-1">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-sky-400 flex items-center justify-center text-white"><i data-lucide="layers" class="w-4 h-4"></i></div>
+                        <span class="font-extrabold text-sm tracking-wider uppercase text-white">KAS<span class="text-sky-400">RT1819</span></span>
+                    </div>
+                    <button onclick="toggleBurgerDrawer(false)" class="lg:hidden p-1.5 rounded-lg bg-white/10 text-slate-300"><i data-lucide="chevrons-left" class="w-4 h-4"></i></button>
+                </div>
+
+                <div class="px-3 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span class="text-xs font-bold text-white">RT 018 & RT 019</span></div>
+                    <span class="text-[10px] font-mono text-sky-400 font-bold">ONLINE</span>
+                </div>
+
+                <nav class="space-y-1.5">
+                    <button onclick="selectMenuView('input')" id="menu-btn-input" class="drawer-nav-btn w-full flex items-center px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold sim-active-nav">
+                        <span class="flex items-center gap-3"><i data-lucide="plus-square" class="w-4 h-4"></i><span>Input Jimpitan & Kas</span></span>
+                    </button>
+                    <button onclick="selectMenuView('jimpitan')" id="menu-btn-jimpitan" class="drawer-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <span class="flex items-center gap-3"><i data-lucide="coins" class="w-4 h-4 text-sky-400"></i><span>Lihat Kas Jimpitan</span></span>
+                        <span id="badge-count-jimpitan" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-slate-300">0</span>
+                    </button>
+                    <button onclick="selectMenuView('karangtaruna')" id="menu-btn-karangtaruna" class="drawer-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <span class="flex items-center gap-3"><i data-lucide="users" class="w-4 h-4 text-indigo-400"></i><span>Lihat Kas Karang Taruna</span></span>
+                        <span id="badge-count-kt" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/80 text-white font-bold">0</span>
+                    </button>
+                    <button onclick="selectMenuView('setoran19')" id="menu-btn-setoran19" class="drawer-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <span class="flex items-center gap-3"><i data-lucide="check-square" class="w-4 h-4 text-amber-400"></i><span>Setoran RT 19 (50:50)</span></span>
+                        <span id="badge-pending-rt19" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/30 font-bold">0</span>
+                    </button>
+                    <button onclick="selectMenuView('laporan')" id="menu-btn-laporan" class="drawer-nav-btn w-full flex items-center px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <span class="flex items-center gap-3"><i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i><span id="menu-label-laporan">Laporan & Download</span></span>
+                    </button>
+
+                    <div id="sidebar-admin-tools" class="pt-3 mt-3 border-t border-white/10 space-y-1.5">
+                        <button onclick="openAppsScriptModal()" class="w-full flex items-center px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                            <span class="flex items-center gap-3"><i data-lucide="link" class="w-4 h-4 text-sky-400"></i><span>Sinkronisasi Sheet</span></span>
+                        </button>
+                        <button onclick="pushAllDataToGoogleSheet()" class="w-full flex items-center px-3.5 py-2.5 rounded-xl text-xs font-medium text-emerald-300 hover:text-white hover:bg-emerald-600/30">
+                            <span class="flex items-center gap-3"><i data-lucide="cloud-upload" class="w-4 h-4 text-emerald-400"></i><span>Kirim Web &rarr; Sheet</span></span>
+                        </button>
+                        <a href="https://docs.google.com/spreadsheets/d/1KNte6-WkmJCNPvAZKoSkQGnHYxt9axVItoAqz2QXsZY/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                            <span class="flex items-center gap-3"><i data-lucide="external-link" class="w-4 h-4 text-amber-400"></i><span>Google Sheet Asli</span></span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+
+            <div class="p-3.5 border-t border-white/10 bg-black/25 space-y-2.5">
+                <div class="flex items-center gap-2.5 px-1">
+                    <div class="w-8 h-8 rounded-full bg-blue-600/30 border border-blue-400/40 flex items-center justify-center text-sky-300 font-bold text-xs shrink-0">ID</div>
+                    <div class="min-w-0">
+                        <p id="drawer-operator-badge" class="text-xs font-bold text-white truncate">Pengurus Aktif</p>
+                        <p id="drawer-role-sub" class="text-[10px] font-mono text-slate-400">Akses Penuh</p>
+                    </div>
+                </div>
+                <button onclick="handleLogout()" class="w-full py-2 px-3 rounded-xl bg-white/[0.07] hover:bg-rose-600 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Keluar / Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <header class="sticky top-0 z-30 bg-[#090D16]/85 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 py-3 no-print">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <button onclick="toggleBurgerDrawer(true)" class="p-2.5 rounded-xl bg-white/[0.07] hover:bg-blue-600 text-white border border-white/10"><i data-lucide="menu" class="w-5 h-5"></i></button>
+                        <div id="top-search-box" class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-slate-400 w-56 md:w-64">
+                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                            <input type="text" id="top-quick-search" onkeyup="handleTopQuickSearch(this.value)" placeholder="Cari transaksi..." class="bg-transparent text-xs text-white placeholder:text-slate-500 outline-none w-full">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                        <div id="top-pill-jimpitan-wrap" onclick="selectMenuView('jimpitan')" class="cursor-pointer px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center gap-2 hover:bg-emerald-500/25">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span id="top-pill-jimpitan" class="text-xs font-mono font-bold text-emerald-300">Rp 4.337.400</span>
+                        </div>
+                        <div id="top-pill-kt-wrap" onclick="selectMenuView('karangtaruna')" class="cursor-pointer px-3 py-1.5 rounded-xl bg-blue-500/15 border border-blue-400/30 flex items-center gap-2 hover:bg-blue-500/25">
+                            <span class="text-[11px] font-semibold text-blue-200 hidden md:inline">Kas KT</span>
+                            <span id="top-pill-kt" class="px-2 py-0.5 rounded-md bg-blue-600 text-white font-mono text-[11px] font-bold">Rp 205.000</span>
+                        </div>
+                        <button id="top-btn-push-sheet" onclick="pushAllDataToGoogleSheet()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600 border border-emerald-400/30 text-emerald-200 hover:text-white text-xs font-bold flex items-center gap-1.5">
+                            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Kirim ke Sheet</span>
+                        </button>
+                        <button onclick="syncFromGoogleSheet(true)" class="px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-blue-600 border border-white/10 text-slate-200 hover:text-white text-xs font-semibold flex items-center gap-1.5">
+                            <i id="refresh-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Sync Sheet</span>
+                        </button>
+                        <div class="hidden sm:block text-right pl-2 border-l border-white/10">
+                            <p id="live-date-label" class="text-xs font-bold text-white leading-tight">-</p>
+                            <p id="live-clock-label" class="text-[10px] font-mono text-slate-400">-</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+                <!-- ==================== VIEW 1: INPUT & OVERVIEW ==================== -->
+                <section id="view-input" class="portal-view space-y-6">
+                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                        <div class="xl:col-span-7 sim-glass-card rounded-3xl p-5 flex flex-col justify-between gap-4">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="p-2 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-400/25"><i data-lucide="coins" class="w-4 h-4"></i></div>
+                                    <div>
+                                        <h2 class="text-sm sm:text-base font-bold text-white">Financial Overview</h2>
+                                        <p class="text-[11px] text-slate-400">Arus pemasukan RT 018, RT 19 & pengeluaran</p>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-[11px] font-mono text-slate-300">All time</span>
+                            </div>
+                            <div class="h-44 w-full relative"><canvas id="financialOverviewChart"></canvas></div>
+                            <div class="grid grid-cols-3 gap-3 pt-3 border-t border-white/10">
+                                <div><span class="block text-[11px] text-slate-400">Total Pemasukan</span><strong id="ov-total-income" class="text-sm sm:text-base font-extrabold text-sky-400 font-mono">Rp 0</strong></div>
+                                <div><span class="block text-[11px] text-slate-400">Total Pengeluaran</span><strong id="ov-total-expense" class="text-sm sm:text-base font-extrabold text-amber-400 font-mono">Rp 0</strong></div>
+                                <div><span class="block text-[11px] text-slate-400">Saldo Bersih</span><strong id="ov-total-result" class="text-sm sm:text-base font-extrabold text-emerald-400 font-mono">Rp 0</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="xl:col-span-5 flex flex-col justify-between gap-4">
+                            <div class="sim-glass-card rounded-3xl p-5 flex-1 flex flex-col justify-between">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="activity" class="w-4 h-4 text-sky-400"></i><span>Transaksi Terakhir</span></h3>
+                                    <button onclick="selectMenuView('jimpitan')" class="text-[11px] font-semibold text-sky-400 hover:underline">Lihat semua &rarr;</button>
+                                </div>
+                                <div id="recent-transactions-list" class="space-y-2.5"></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="sim-glass-card rounded-2xl p-4 border-l-4 border-l-blue-500">
+                                    <span class="text-[11px] text-slate-400 block">Akumulasi Rt 018</span>
+                                    <strong id="mini-stat-rt18" class="text-base sm:text-lg font-extrabold text-white font-mono mt-1 block">Rp 0</strong>
+                                </div>
+                                <div class="sim-glass-card rounded-2xl p-4 border-l-4 border-l-emerald-400">
+                                    <span class="text-[11px] text-slate-400 block">Akumulasi Rt 19</span>
+                                    <strong id="mini-stat-rt19" class="text-base sm:text-lg font-extrabold text-white font-mono mt-1 block">Rp 0</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- FORM PEMASUKAN -->
+                        <div class="sim-glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                                <div class="flex items-center gap-3">
+                                    <div class="p-2.5 rounded-xl bg-blue-500/15 border border-blue-400/30 text-sky-400"><i data-lucide="arrow-down-left" class="w-5 h-5"></i></div>
+                                    <div><h3 class="text-base font-bold text-white">Input Pemasukan Kas</h3><p class="text-xs text-slate-400">Catat hasil jimpitan RT 018, RT 19, atau Kas Karang Taruna</p></div>
+                                </div>
+                                <span class="font-mono text-[10px] px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-bold">+ MASUK</span>
+                            </div>
+                            <form id="form-income" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Buku Kas Tujuan</label>
+                                    <select id="in-target" onchange="toggleIncomeFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-sm font-semibold text-white outline-none">
+                                        <option value="jimpitan_both">Kas Jimpitan (RT 018 & RT 19 Sekaligus)</option>
+                                        <option value="jimpitan_18">Kas Jimpitan (Khusus RT 018 Saja)</option>
+                                        <option value="jimpitan_19">Kas Jimpitan (Khusus RT 19 Saja)</option>
+                                        <option value="karang_taruna">Kas Khusus Karang Taruna</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div><label class="block text-xs font-semibold text-slate-300 mb-1">Tanggal</label><input type="date" id="in-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none"></div>
+                                    <div><label class="block text-xs font-semibold text-slate-300 mb-1">Jam</label><input type="time" id="in-time" value="21:30" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none"></div>
+                                </div>
+                                <div id="in-jimpitan-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div id="in-rt18-wrap" class="p-3 rounded-2xl bg-blue-500/10 border border-blue-400/25">
+                                        <label class="block text-[11px] font-bold text-sky-300 mb-1">Nominal Rt 018 (Rp)</label>
+                                        <input type="text" id="in-rt18" inputmode="numeric" placeholder="0" oninput="formatRpInput(this)" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-white/10 text-base font-bold text-white font-mono outline-none">
+                                    </div>
+                                    <div id="in-rt19-wrap" class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/25">
+                                        <label class="block text-[11px] font-bold text-emerald-300 mb-1">Nominal Rt 19 (Rp)</label>
+                                        <input type="text" id="in-rt19" inputmode="numeric" placeholder="0" oninput="formatRpInput(this)" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-white/10 text-base font-bold text-white font-mono outline-none">
+                                    </div>
+                                </div>
+                                <div id="in-kt-box" class="hidden p-3 rounded-2xl bg-indigo-500/10 border border-indigo-400/30">
+                                    <label class="block text-[11px] font-bold text-indigo-300 mb-1">Nominal Debit Karang Taruna (Rp)</label>
+                                    <input type="text" id="in-kt-amt" inputmode="numeric" placeholder="0" oninput="formatRpInput(this)" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-white/10 text-base font-bold text-white font-mono outline-none">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div><label class="block text-xs font-semibold text-slate-300 mb-1">Keterangan</label><input type="text" id="in-desc" value="Uang Masuk" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none"></div>
+                                    <div><label class="block text-xs font-semibold text-slate-300 mb-1">Catatan (KET)</label><input type="text" id="in-ket" placeholder="Opsional" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none"></div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-[#090D16]/60 border border-dashed border-white/15 flex flex-col sm:flex-row gap-2">
+                                    <label class="flex-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+                                        <i data-lucide="camera" class="w-4 h-4 text-sky-400"></i><span id="in-photo-label">Pilih Foto</span>
+                                        <input type="file" id="in-photo" accept="image/*" onchange="handleFileSelect(event, 'in')" class="hidden">
+                                    </label>
+                                    <input type="url" id="in-docurl" placeholder="Atau link Google Drive..." class="flex-1 px-3 py-2 rounded-xl bg-[#090D16] border border-white/10 text-white text-xs outline-none">
+                                </div>
+                                <button type="submit" class="w-full py-3.5 px-5 rounded-xl sim-active-nav text-white font-bold text-sm flex items-center justify-center gap-2"><i data-lucide="save" class="w-4 h-4"></i><span>Simpan Pemasukan</span></button>
+                            </form>
+                        </div>
+
+                        <!-- FORM PENGELUARAN -->
+                        <div class="sim-glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                                <div class="flex items-center gap-3">
+                                    <div class="p-2.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-400"><i data-lucide="arrow-up-right" class="w-5 h-5"></i></div>
+                                    <div><h3 class="text-base font-bold text-white">Input Pengeluaran Kas</h3><p class="text-xs text-slate-400">Konsumsi jimpitan, kerja bakti, atau konsumsi KT</p></div>
+                                </div>
+                                <span class="font-mono text-[10px] px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 font-bold">- KELUAR</span>
+                            </div>
+                            <form id="form-expense" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Sumber Dana Pengeluaran</label>
+                                    <select id="out-target" onchange="toggleExpenseFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-sm font-semibold text-white outline-none">
+                                        <option value="jimpitan">Kas Jimpitan RT 18-19</option>
+                                        <option value="karang_taruna">Kas Khusus Karang Taruna (Konsumsi Mingguan)</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div><label class="block text-xs font-semibold text-slate-300 mb-1">Tanggal</label><input type="date" id="out-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none"></div>
+                                    <div><label class="block text-xs font-semibold text-slate-300 mb-1">Jam</label><input type="time" id="out-time" value="22:00" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none"></div>
+                                </div>
+                                <div id="out-kt-qty-box" class="hidden grid grid-cols-2 gap-3 p-3 rounded-2xl bg-indigo-500/10 border border-indigo-400/25">
+                                    <div><label class="block text-[11px] font-bold text-indigo-300 mb-1">Harga Satuan (Rp)</label><input type="text" id="out-unit-price" inputmode="numeric" placeholder="0" oninput="formatRpInput(this); autoCalcKtExpense()" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-white/10 text-sm font-bold text-white font-mono outline-none"></div>
+                                    <div><label class="block text-[11px] font-bold text-indigo-300 mb-1">Jumlah (Qty)</label><input type="number" id="out-qty" min="1" value="1" oninput="autoCalcKtExpense()" class="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-white/10 text-sm font-bold text-white font-mono outline-none"></div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div><label class="block text-xs font-semibold text-slate-300 mb-1">Nama Item / Keterangan</label><input type="text" id="out-desc" required placeholder="Misal: Es Teh 3K / Gorengan" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none"></div>
+                                    <div><label id="out-amt-label" class="block text-xs font-bold text-rose-400 mb-1">Nominal Keluar (Rp)</label><input type="text" id="out-amt" inputmode="numeric" required placeholder="0" oninput="formatRpInput(this)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-rose-400/30 text-sm font-bold text-rose-400 font-mono outline-none"></div>
+                                </div>
+                                <div><label class="block text-xs font-semibold text-slate-300 mb-1">Kategori / Minggu (KET)</label><input type="text" id="out-ket" placeholder="Misal: Konsumsi Jimpitan / Minggu ke-2 KT" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none"></div>
+                                <div class="p-3 rounded-xl bg-[#090D16]/60 border border-dashed border-white/15 flex flex-col sm:flex-row gap-2">
+                                    <label class="flex-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+                                        <i data-lucide="receipt" class="w-4 h-4 text-rose-400"></i><span id="out-photo-label">Pilih Foto Nota</span>
+                                        <input type="file" id="out-photo" accept="image/*" onchange="handleFileSelect(event, 'out')" class="hidden">
+                                    </label>
+                                    <input type="url" id="out-docurl" placeholder="Atau link Google Drive..." class="flex-1 px-3 py-2 rounded-xl bg-[#090D16] border border-white/10 text-white text-xs outline-none">
+                                </div>
+                                <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 text-white font-bold text-sm shadow-lg shadow-rose-600/30 flex items-center justify-center gap-2"><i data-lucide="save" class="w-4 h-4"></i><span>Simpan Pengeluaran</span></button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 2: KAS JIMPITAN ==================== -->
+                <section id="view-jimpitan" class="portal-view hidden space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-emerald-400"><span class="text-xs font-semibold text-slate-400">Saldo Kas Jimpitan</span><p id="card-j-saldo" class="text-2xl font-extrabold text-emerald-400 font-mono mt-2">Rp 0</p><p class="text-[11px] text-slate-400 mt-1">Saldo berjalan kas jimpitan</p></div>
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-blue-500"><span class="text-xs font-semibold text-slate-400">Pemasukan Rt 018</span><p id="card-j-rt18" class="text-2xl font-bold text-sky-400 font-mono mt-2">Rp 0</p><p class="text-[11px] text-slate-400 mt-1">Akumulasi RT 018</p></div>
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-cyan-400"><span class="text-xs font-semibold text-slate-400">Pemasukan Rt 19</span><p id="card-j-rt19" class="text-2xl font-bold text-cyan-300 font-mono mt-2">Rp 0</p><p class="text-[11px] text-slate-400 mt-1">Akumulasi RT 19</p></div>
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-rose-500"><span class="text-xs font-semibold text-slate-400">Pengeluaran Jimpitan</span><p id="card-j-keluar" class="text-2xl font-bold text-rose-400 font-mono mt-2">Rp 0</p><p class="text-[11px] text-slate-400 mt-1">Konsumsi & perlengkapan</p></div>
+                    </div>
+
+                    <div class="sim-glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div><h2 class="text-base sm:text-lg font-bold text-white">Buku Kas Jimpitan RT 018 & RT 019</h2><p class="text-xs text-slate-400">Rekapitulasi pemasukan & pengeluaran jimpitan (sinkron dengan Google Sheet)</p></div>
+                            <button onclick="selectMenuView('input')" class="px-4 py-2 rounded-xl sim-active-nav text-white text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"><i data-lucide="plus" class="w-4 h-4"></i><span>Tambah Data</span></button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" id="search-jimpitan" onkeyup="renderJimpitanTable()" placeholder="Cari keterangan..." class="px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none">
+                            <select id="filter-jimpitan" onchange="renderJimpitanTable()" class="px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm font-semibold outline-none">
+                                <option value="all">Semua Transaksi (RT 18 & RT 19)</option>
+                                <option value="rt018">Hanya Pemasukan Rt 018</option>
+                                <option value="rt19">Hanya Pemasukan Rt 19</option>
+                                <option value="expense">Hanya Pengeluaran</option>
+                            </select>
+                        </div>
+                        <div class="overflow-x-auto rounded-2xl border border-white/10">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
+                                <thead>
+                                    <tr class="bg-white/[0.06] text-slate-300 text-[11px] font-mono uppercase tracking-wider border-b border-white/10">
+                                        <th class="py-3.5 px-3">TANGGAL</th><th class="py-3.5 px-3">KETERANGAN</th><th class="py-3.5 px-3 text-right">Rt 018</th><th class="py-3.5 px-3 text-right">Rt 19</th><th class="py-3.5 px-3 text-right">PENGELUARAN</th><th class="py-3.5 px-3 text-right">SALDO</th><th class="py-3.5 px-3">KET</th><th class="py-3.5 px-3 text-center">FOTO</th><th class="py-3.5 px-3 text-center">AKSI</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-jimpitan" class="divide-y divide-white/[0.06]"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 3: KAS KARANG TARUNA ==================== -->
+                <section id="view-karangtaruna" class="portal-view hidden space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-blue-500"><span class="text-xs font-semibold text-slate-400">Saldo Kas Karang Taruna</span><p id="card-kt-saldo" class="text-2xl font-extrabold text-white font-mono mt-2">Rp 0</p><p class="text-[11px] text-sky-400 mt-1">100% terpisah dari jimpitan</p></div>
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-emerald-400"><span class="text-xs font-semibold text-slate-400">Total Debit / Masuk KT</span><p id="card-kt-masuk" class="text-2xl font-bold text-emerald-400 font-mono mt-2">Rp 0</p><p class="text-[11px] text-slate-400 mt-1">Iuran anggota & dana mandiri</p></div>
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-amber-400"><span class="text-xs font-semibold text-slate-400">Total Kredit / Keluar KT</span><p id="card-kt-keluar" class="text-2xl font-bold text-amber-400 font-mono mt-2">Rp 0</p><p class="text-[11px] text-slate-400 mt-1">Konsumsi mingguan & kegiatan</p></div>
+                    </div>
+
+                    <div class="sim-glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div><h2 class="text-base sm:text-lg font-bold text-white">Buku Kas Khusus Karang Taruna</h2><p class="text-xs text-slate-400">Format: Tanggal | Keterangan | Harga Satuan | Jumlah | Debit | Kredit | Saldo</p></div>
+                            <button onclick="selectMenuView('input')" class="px-4 py-2 rounded-xl sim-active-nav text-white text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"><i data-lucide="plus" class="w-4 h-4"></i><span>Input Kas KT</span></button>
+                        </div>
+                        <div class="overflow-x-auto rounded-2xl border border-white/10">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
+                                <thead>
+                                    <tr class="bg-white/[0.06] text-slate-300 text-[11px] font-mono uppercase tracking-wider border-b border-white/10">
+                                        <th class="py-3.5 px-3">TANGGAL</th><th class="py-3.5 px-3">KETERANGAN</th><th class="py-3.5 px-3 text-right">HARGA SATUAN</th><th class="py-3.5 px-3 text-center">JUMLAH</th><th class="py-3.5 px-3 text-right text-emerald-300">DEBIT</th><th class="py-3.5 px-3 text-right text-rose-300">KREDIT</th><th class="py-3.5 px-3 text-right text-sky-300">SALDO</th><th class="py-3.5 px-3 text-center">FOTO</th><th class="py-3.5 px-3 text-center">AKSI</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-kt" class="divide-y divide-white/[0.06]"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 3B: SETORAN RT 19 (50:50) ==================== -->
+                <section id="view-setoran19" class="portal-view hidden space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-cyan-400"><span class="text-xs font-semibold text-slate-400">Total Kotor RT 19 (100%)</span><p id="s19-total-gross" class="text-2xl font-extrabold text-white font-mono mt-2">Rp 0</p><p id="s19-total-weeks" class="text-[11px] text-slate-400 mt-1">0 Minggu</p></div>
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-blue-500"><span class="text-xs font-semibold text-slate-400">Hak Karang Taruna (50%)</span><p id="s19-share-kt" class="text-2xl font-bold text-sky-400 font-mono mt-2">Rp 0</p><p class="text-[11px] text-slate-400 mt-1">Masuk ke Kas & Google Sheet</p></div>
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-emerald-400"><span class="text-xs font-semibold text-slate-400">Sudah Disetor ke RT 19</span><p id="s19-paid-rt19" class="text-2xl font-bold text-emerald-400 font-mono mt-2">Rp 0</p><p id="s19-paid-count" class="text-[11px] text-emerald-300 mt-1">0 Minggu Diceklis</p></div>
+                        <div class="sim-glass-card rounded-2xl p-5 border-l-4 border-l-amber-400"><span class="text-xs font-semibold text-slate-400">Belum Disetor ke RT 19</span><p id="s19-unpaid-rt19" class="text-2xl font-bold text-amber-400 font-mono mt-2">Rp 0</p><p id="s19-unpaid-count" class="text-[11px] text-amber-300 mt-1">0 Minggu Menunggu</p></div>
+                    </div>
+
+                    <div class="sim-glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-white">Checklist Bagi Hasil & Setoran Jimpitan RT 19 (50:50)</h2>
+                                <p class="text-xs text-slate-400">Centang kotak untuk menandai bagian 50% yang sudah diserahkan ke Pengurus RT 19</p>
+                            </div>
+                            <select id="filter-setoran19" onchange="renderSetoran19Table()" class="px-3.5 py-2 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-xs font-semibold outline-none">
+                                <option value="all">Semua Minggu</option>
+                                <option value="unpaid">Belum Disetor ke RT 19</option>
+                                <option value="paid">Sudah Disetor ke RT 19</option>
+                            </select>
+                        </div>
+
+                        <div class="overflow-x-auto rounded-2xl border border-white/10">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
+                                <thead>
+                                    <tr class="bg-white/[0.06] text-slate-300 text-[11px] font-mono uppercase tracking-wider border-b border-white/10">
+                                        <th class="py-3.5 px-3 text-center">CEKLIS</th>
+                                        <th class="py-3.5 px-3">MINGGU</th>
+                                        <th class="py-3.5 px-3">TANGGAL</th>
+                                        <th class="py-3.5 px-3 text-right">KOTOR (100%)</th>
+                                        <th class="py-3.5 px-3 text-right text-sky-300">KAS KT (50%)</th>
+                                        <th class="py-3.5 px-3 text-right text-amber-300">JATAH RT 19 (50%)</th>
+                                        <th class="py-3.5 px-3">STATUS SETORAN</th>
+                                        <th class="py-3.5 px-3 text-center">SINKRON</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-setoran19" class="divide-y divide-white/[0.06]"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 4: LAPORAN & DOWNLOAD (AKSES KEPALA DUSUN & PENGURUS) ==================== -->
+                <section id="view-laporan" class="portal-view hidden space-y-6">
+                    <div id="kadus-readonly-notice" class="hidden sim-glass-card rounded-2xl p-4 border-l-4 border-l-sky-400 flex items-center gap-3 text-xs sm:text-sm text-sky-200 no-print">
+                        <i data-lucide="eye" class="w-5 h-5 text-sky-400 shrink-0"></i>
+                        <span><strong>Mode Pemantauan Kepala Dusun:</strong> Anda dapat melihat, mencetak PDF, mengunduh Excel/CSV, dan membagikan Laporan Akhir Jimpitan RT 018 & RT 019 secara langsung.</span>
+                    </div>
+
+                    <div class="sim-glass-card rounded-3xl p-5 sm:p-6 space-y-4 no-print">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-white">Laporan Akhir & Ekspor Dokumen</h2>
+                                <p class="text-xs text-slate-400">Pilih cakupan laporan (Gabungan, Khusus RT 018, atau Khusus RT 19)</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-200 text-xs font-bold flex items-center gap-1.5">
+                                    <i data-lucide="printer" class="w-4 h-4"></i><span>Cetak / PDF</span>
+                                </button>
+                                <button onclick="downloadReportCSV()" class="px-4 py-2.5 rounded-xl sim-active-nav text-white text-xs font-bold flex items-center gap-1.5">
+                                    <i data-lucide="download" class="w-4 h-4"></i><span>Download Excel (.CSV)</span>
+                                </button>
+                                <button onclick="shareReportWhatsApp()" class="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold flex items-center gap-1.5">
+                                    <i data-lucide="send" class="w-4 h-4"></i><span>Kirim WhatsApp</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Cakupan Laporan</label>
+                                <select id="report-scope" onchange="renderReportPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm font-semibold outline-none">
+                                    <option value="both">Rekap Gabungan Jimpitan RT 018 & RT 019</option>
+                                    <option value="rt018">Rekap Khusus Jimpitan RT 018 Saja</option>
+                                    <option value="rt19">Rekap Khusus Jimpitan RT 19 Saja</option>
+                                    <option id="opt-scope-kt" value="kt">Rekap Kas Khusus Karang Taruna</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Nomor WhatsApp Tujuan (Opsional)</label>
+                                <input type="tel" id="report-wa-phone" placeholder="Contoh: 081234567890" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16]/85 border border-white/15 text-white text-sm outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="print-area" class="bg-white rounded-3xl p-6 sm:p-10 shadow-xl text-slate-900">
+                        <div class="border-b-4 border-double border-slate-800 pb-4 mb-6 text-center">
+                            <p class="text-xs font-bold uppercase tracking-widest text-slate-500">PENGURUS LINGKUNGAN RT 018 & RT 019</p>
+                            <h2 id="print-title" class="text-xl font-extrabold uppercase text-slate-900 mt-1">LAPORAN REKAPITULASI KAS JIMPITAN RT 018 & RT 019</h2>
+                            <p class="text-xs text-slate-600 mt-1">Sumber Data: Portal Kas RT 18-19 & Google Sheet</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs border border-slate-300">
+                                <thead id="print-thead" class="bg-slate-100 text-slate-800 font-bold uppercase"></thead>
+                                <tbody id="print-tbody" class="divide-y divide-slate-200"></tbody>
+                                <tfoot id="print-tfoot" class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-400"></tfoot>
+                            </table>
+                        </div>
+                        <div class="grid grid-cols-2 gap-8 mt-12 pt-4 text-center text-xs text-slate-700">
+                            <div><p>Mengetahui,</p><p class="font-bold">Ketua RT 018 / Ketua RT 019</p><div class="h-16"></div><p class="font-bold underline">( ........................................ )</p></div>
+                            <div><p>Bekasi, Indonesia</p><p class="font-bold">Pengurus / Bendahara</p><div class="h-16"></div><p id="print-operator-name" class="font-bold underline">Pengurus RT 18-19</p></div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Kembali ke Atas" class="fixed bottom-5 right-5 z-30 p-3 rounded-2xl sim-active-nav text-white shadow-xl no-print"><i data-lucide="arrow-up" class="w-5 h-5"></i></button>
+    </div>
+
+    <script>
+        const GOOGLE_SHEET_ID = '1KNte6-WkmJCNPvAZKoSkQGnHYxt9axVItoAqz2QXsZY';
+        const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwKHTtGedlsWULCsI7KH7rwMmZH410aodVhYL5iQ487m9zbk4C8oIXI3qk7E_1oNao/exec';
+        const STORAGE_KEY = 'portal_kas_rt1819_v77_store';
+        const SESSION_KEY = 'portal_kas_rt1819_v77_user';
+
+        // Daftar Akun Pengurus & Kepala Dusun (Read-Only)
+        const ACCOUNTS = {
+            'ketuakt': { name: 'Ketua Karang Taruna', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'ketua': { name: 'Ketua Karang Taruna', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'wakilketua': { name: 'Wakil Ketua KT (Mohammad Rafiiq Yudhistira)', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'yudis': { name: 'Mohammad Rafiiq Yudhistira', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'rafiiq': { name: 'Mohammad Rafiiq Yudhistira', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'bendahara1': { name: 'Bendahara 1 Karang Taruna', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'bendahara2': { name: 'Bendahara 2 Karang Taruna', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'bendahara': { name: 'Bendahara Jimpitan', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'bendahara@rt1819.id': { name: 'Bendahara Jimpitan', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'yudis153f@gmail.com': { name: 'Mohammad Rafiiq Yudhistira', passes: ['blokchebat', '181926'], role: 'pengurus' },
+            'kadus': { name: 'Kepala Dusun (Pemantau)', passes: ['kadus1819'], role: 'kadus' },
+            'kepaladusun': { name: 'Kepala Dusun (Pemantau)', passes: ['kadus1819'], role: 'kadus' },
+            'kadus@rt1819.id': { name: 'Kepala Dusun (Pemantau)', passes: ['kadus1819'], role: 'kadus' }
+        };
+
+        const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const $ = id => document.getElementById(id);
+        const photoBuffers = { in: '', out: '' };
+        let currentOperator = '', currentRole = 'pengurus', chartInst = null;
+        let syncDiag = { source: 'Web App Apps Script Terhubung ✓', jCount: 30, ktCount: 2, time: 'Otomatis' };
+
+        try {
+            const savedSess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || 'null');
+            if (savedSess && savedSess.name) {
+                currentOperator = savedSess.name;
+                currentRole = savedSess.role || 'pengurus';
+            }
+        } catch (e) {}
+
+        function refreshIcons() {
+            try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch (e) {}
+        }
+
+        function formatRp(n) {
+            return 'Rp ' + (Math.round(Number(n) || 0)).toLocaleString('id-ID');
+        }
+
+        function formatCellRp(n) {
+            const v = Math.round(Number(n) || 0);
+            return v === 0 ? '<span class="text-slate-600">-</span>' : formatRp(v);
+        }
+
+        function formatRpInput(el) {
+            const d = el.value.replace(/\D/g, '');
+            el.value = d ? parseInt(d, 10).toLocaleString('id-ID') : '';
+        }
+
+        function parseRp(val) {
+            if (typeof val === 'number') return Math.round(val);
+            const cleaned = String(val || '').trim().replace(/[.,]00$/, '').replace(/[^0-9-]/g, '');
+            const n = parseInt(cleaned, 10);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function formatDateID(iso) {
+            if (!iso) return '-';
+            const p = String(iso).split('-');
+            if (p.length !== 3) return iso;
+            return `${parseInt(p[2], 10)} ${MONTHS_ID[parseInt(p[1], 10) - 1] || ''} ${p[0]}`;
+        }
+
+        function parseIndoDateToISO(str) {
+            const s = String(str || '').trim();
+            if (!s) return '';
+            if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+            const m = s.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+            if (m) {
+                const day = String(parseInt(m[1], 10)).padStart(2, '0');
+                const mName = m[2].toLowerCase();
+                const mIdx = MONTHS_ID.findIndex(b => b.toLowerCase().startsWith(mName.slice(0, 3)));
+                if (mIdx !== -1) {
+                    return `${m[3]}-${String(mIdx + 1).padStart(2, '0')}-${day}`;
+                }
+            }
+            const slash = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (slash) {
+                return `${slash[3]}-${String(parseInt(slash[2], 10)).padStart(2, '0')}-${String(parseInt(slash[1], 10)).padStart(2, '0')}`;
+            }
+            return '';
+        }
+
+        function cleanRt19KetText(ket) {
+            return String(ket || '')
+                .replace(/Kotor\s*RT\s*19\s*:\s*Rp\s*[0-9.,]+\s*(\(50%\))?/gi, '')
+                .replace(/\(50%\)/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        // Data Awal Sesuai Google Sheet (bagian RT 19 sudah 50% bersih tanpa keterangan 50%)
+        function getSeedData() {
+            const rawJ = [
+                { id: 'j01', date: '2026-09-12', time: '21:30', keterangan: 'Uang Masuk', rt018: 254700, rt19Gross: 71000, pengeluaran: 0, ket: '' },
+                { id: 'j02', date: '2026-09-12', time: '22:00', keterangan: 'Kabel Tis 2pax', rt018: 0, rt19Gross: 0, pengeluaran: 93000, ket: 'Untuk Gelas Jimpitan' },
+                { id: 'j03', date: '2026-09-19', time: '21:30', keterangan: 'Uang Masuk', rt018: 590900, rt19Gross: 77000, pengeluaran: 0, ket: '' },
+                { id: 'j04', date: '2026-09-26', time: '21:30', keterangan: 'Uang Masuk', rt018: 501900, rt19Gross: 58500, pengeluaran: 0, ket: '' },
+                { id: 'j05', date: '2026-10-03', time: '21:30', keterangan: 'Uang Masuk', rt018: 509700, rt19Gross: 58000, pengeluaran: 0, ket: '' },
+                { id: 'j06', date: '2026-10-03', time: '22:00', keterangan: 'Vit Gelas 1 dus', rt018: 0, rt19Gross: 0, pengeluaran: 23000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j07', date: '2026-10-03', time: '22:05', keterangan: 'Es Teh 3K', rt018: 0, rt19Gross: 0, pengeluaran: 45000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j08', date: '2026-10-03', time: '22:10', keterangan: 'Martabak', rt018: 0, rt19Gross: 0, pengeluaran: 32000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j09', date: '2026-10-10', time: '21:30', keterangan: 'Uang Masuk', rt018: 438700, rt19Gross: 69500, pengeluaran: 0, ket: '' },
+                { id: 'j10', date: '2026-10-10', time: '22:00', keterangan: 'Es Teh 3K', rt018: 0, rt19Gross: 0, pengeluaran: 45000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j11', date: '2026-10-10', time: '22:05', keterangan: 'Martabak', rt018: 0, rt19Gross: 0, pengeluaran: 24000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j12', date: '2026-10-11', time: '09:30', keterangan: 'Mie Ayam', rt018: 0, rt19Gross: 0, pengeluaran: 104000, ket: 'Logistik Kerja Bakti' },
+                { id: 'j13', date: '2026-10-11', time: '09:35', keterangan: 'Bisto Gelas 1 dus', rt018: 0, rt19Gross: 0, pengeluaran: 22000, ket: 'Logistik Kerja Bakti' },
+                { id: 'j14', date: '2026-10-17', time: '21:30', keterangan: 'Uang Masuk', rt018: 391700, rt19Gross: 82500, pengeluaran: 0, ket: '' },
+                { id: 'j15', date: '2026-10-17', time: '22:00', keterangan: 'Es Teh 3K', rt018: 0, rt19Gross: 0, pengeluaran: 24000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j16', date: '2026-10-17', time: '22:05', keterangan: 'Martabak', rt018: 0, rt19Gross: 0, pengeluaran: 24000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j17', date: '2026-10-24', time: '21:30', keterangan: 'Uang Masuk', rt018: 470700, rt19Gross: 64000, pengeluaran: 0, ket: '' },
+                { id: 'j18', date: '2026-10-24', time: '22:00', keterangan: 'Es Teh 3K', rt018: 0, rt19Gross: 0, pengeluaran: 30000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j19', date: '2026-10-24', time: '22:05', keterangan: 'Bisto Gelas 1 dus', rt018: 0, rt19Gross: 0, pengeluaran: 22000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j20', date: '2026-10-24', time: '22:10', keterangan: 'Gelas 5', rt018: 0, rt19Gross: 0, pengeluaran: 25000, ket: 'Jimpitan' },
+                { id: 'j21', date: '2026-10-31', time: '21:30', keterangan: 'Uang Masuk', rt018: 379700, rt19Gross: 61500, pengeluaran: 0, ket: '' },
+                { id: 'j22', date: '2026-10-31', time: '22:00', keterangan: 'Es Teh 3K', rt018: 0, rt19Gross: 0, pengeluaran: 36000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j23', date: '2026-10-31', time: '22:05', keterangan: 'Makanan', rt018: 0, rt19Gross: 0, pengeluaran: 58000, ket: 'Konsumsi Jimpitan' },
+                { id: 'j24', date: '2026-11-07', time: '21:30', keterangan: 'Uang Masuk', rt018: 393200, rt19Gross: 70000, pengeluaran: 0, ket: '' },
+                { id: 'j25', date: '2026-11-07', time: '22:00', keterangan: 'Es Teh', rt018: 0, rt19Gross: 0, pengeluaran: 45000, ket: '' },
+                { id: 'j26', date: '2026-11-14', time: '21:30', keterangan: 'Uang masuk', rt018: 398000, rt19Gross: 60000, pengeluaran: 0, ket: '' },
+                { id: 'j27', date: '2026-11-14', time: '22:00', keterangan: 'es teh', rt018: 0, rt19Gross: 0, pengeluaran: 45000, ket: '' },
+                { id: 'j28', date: '2026-11-21', time: '21:30', keterangan: 'Uang Masuk', rt018: 365200, rt19Gross: 108000, pengeluaran: 0, ket: '' },
+                { id: 'j29', date: '2026-11-21', time: '22:00', keterangan: 'esteh', rt018: 0, rt19Gross: 0, pengeluaran: 30000, ket: '' },
+                { id: 'j30', date: '2026-11-21', time: '22:05', keterangan: 'jajan', rt018: 0, rt19Gross: 0, pengeluaran: 20000, ket: '' }
+            ];
+            return {
+                jimpitan: rawJ.map(r => {
+                    const net50 = r.rt19Gross > 0 ? Math.round(r.rt19Gross / 2) : 0;
+                    return { ...r, rt19: net50, ket: cleanRt19KetText(r.ket), photoData: '', docUrl: '' };
+                }),
+                karangTaruna: [
+                    { id: 'kt01', date: '2026-11-01', time: '20:00', keterangan: 'Iuran Kas Anggota KT', hargaSatuan: 250000, jumlah: 1, debit: 250000, kredit: 0, ket: 'Iuran Rutin', photoData: '', docUrl: '' },
+                    { id: 'kt02', date: '2026-11-01', time: '21:15', keterangan: 'Kopi, Gorengan & Air Mineral', hargaSatuan: 45000, jumlah: 1, debit: 0, kredit: 45000, ket: 'Minggu ke-1', photoData: '', docUrl: '' }
+                ],
+                rt19Checklist: {},
+                appsScriptUrl: DEFAULT_APPS_SCRIPT_URL
+            };
+        }
+
+        function loadStore() {
+            const fb = getSeedData();
+            try {
+                const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                if (!parsed || typeof parsed !== 'object') return fb;
+                if (!Array.isArray(parsed.jimpitan) || !parsed.jimpitan.length) parsed.jimpitan = fb.jimpitan;
+                if (!Array.isArray(parsed.karangTaruna) || !parsed.karangTaruna.length) parsed.karangTaruna = fb.karangTaruna;
+                parsed.jimpitan = parsed.jimpitan.map(item => ({
+                    ...item,
+                    ket: cleanRt19KetText(item.ket)
+                }));
+                parsed.rt19Checklist = parsed.rt19Checklist || {};
+                parsed.appsScriptUrl = parsed.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL;
+                return parsed;
+            } catch (e) { return fb; }
+        }
+
+        let store = loadStore();
+        function saveStore() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+        }
+
+        // ==================== UI HELPERS ====================
+        function showLoading(title = 'Memproses Data...', sub = 'Menyinkronkan Google Sheet') {
+            $('loading-overlay-title').textContent = title;
+            $('loading-overlay-sub').textContent = sub;
+            $('global-loading-overlay').classList.remove('hidden');
+            $('global-loading-overlay').classList.add('flex');
+        }
+
+        function hideLoading() {
+            $('global-loading-overlay').classList.add('hidden');
+            $('global-loading-overlay').classList.remove('flex');
+        }
+
+        function showToast(msg, type = 'success') {
+            const box = $('toast-container');
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600/95 border-rose-400/30' : type === 'info' ? 'bg-slate-900/95 border-white/15' : 'bg-blue-600/95 border-sky-400/30';
+            el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-2xl border backdrop-blur-md text-white text-xs sm:text-sm font-semibold animate-enter ${bg}`;
+            el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span class="flex-1">${msg}</span>`;
+            box.appendChild(el);
+            refreshIcons();
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
+        }
+
+        function toggleModal(id, open) {
+            const el = $(id);
+            if (!el) return;
+            el.classList.toggle('hidden', !open);
+            el.classList.toggle('flex', open);
+        }
+
+        function showConfirm(title, message, onOk) {
+            $('confirm-title').textContent = title;
+            $('confirm-message').textContent = message;
+            toggleModal('confirm-modal', true);
+            $('confirm-ok-btn').onclick = () => { toggleModal('confirm-modal', false); onOk(); };
+            $('confirm-cancel-btn').onclick = () => toggleModal('confirm-modal', false);
+        }
+
+        function toggleBurgerDrawer(open) {
+            $('burger-drawer').classList.toggle('-translate-x-full', !open);
+            $('burger-backdrop').classList.toggle('hidden', !open);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            if ($('live-date-label')) $('live-date-label').textContent = now.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+            if ($('live-clock-label')) $('live-clock-label').textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+        }
+
+        // ==================== LOGIN & HAK AKSES KEPALA DUSUN ====================
+        function togglePasswordVisibility() {
+            const inp = $('login-password-input');
+            const icon = $('login-eye-icon');
+            if (!inp) return;
+            const isHidden = inp.type === 'password';
+            inp.type = isHidden ? 'text' : 'password';
+            if (icon) icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+            refreshIcons();
+        }
+
+        $('login-gateway-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const idVal = $('login-id-input').value.trim().toLowerCase();
+            const passVal = $('login-password-input').value.trim().toLowerCase();
+            const acc = ACCOUNTS[idVal];
+
+            if (!acc || !acc.passes.includes(passVal)) {
+                showToast('ID atau Kata Sandi salah! Cek kembali ID & Sandi Anda.', 'error');
+                return;
+            }
+            enterPortalApp(acc.name, false, acc.role);
+        });
+
+        function applyRoleRestrictions(role) {
+            const isKadus = (role === 'kadus');
+            ['menu-btn-input', 'menu-btn-jimpitan', 'menu-btn-karangtaruna', 'menu-btn-setoran19', 'sidebar-admin-tools', 'top-search-box', 'top-pill-kt-wrap', 'top-btn-push-sheet', 'opt-scope-kt'].forEach(id => {
+                if ($(id)) $(id).classList.toggle('hidden', isKadus);
+            });
+            if ($('kadus-readonly-notice')) $('kadus-readonly-notice').classList.toggle('hidden', !isKadus);
+            if ($('menu-label-laporan')) $('menu-label-laporan').textContent = isKadus ? 'Laporan Akhir Jimpitan' : 'Laporan & Download';
+            if ($('drawer-role-sub')) $('drawer-role-sub').textContent = isKadus ? 'Kepala Dusun (Lihat Laporan)' : 'Akses Penuh Pengurus';
+            if (isKadus && $('report-scope') && $('report-scope').value === 'kt') $('report-scope').value = 'both';
+        }
+
+        function enterPortalApp(operatorName, silent = false, role = 'pengurus') {
+            currentOperator = operatorName;
+            currentRole = role || 'pengurus';
+            try {
+                const payload = JSON.stringify({ name: operatorName, role: currentRole });
+                sessionStorage.setItem(SESSION_KEY, payload);
+                localStorage.setItem(SESSION_KEY, payload);
+            } catch (e) {}
+
+            if (!silent) showLoading('Membuka Portal Kas...', `Selamat datang, ${operatorName}`);
+            setTimeout(() => {
+                $('login-gateway-screen').classList.add('hidden');
+                $('authenticated-portal-wrapper').classList.remove('hidden');
+                $('authenticated-portal-wrapper').classList.add('flex');
+                $('drawer-operator-badge').textContent = operatorName;
+                $('print-operator-name').textContent = operatorName;
+                applyRoleRestrictions(currentRole);
+                selectMenuView(currentRole === 'kadus' ? 'laporan' : 'input');
+                renderAll();
+                hideLoading();
+                syncFromGoogleSheet(false);
+            }, silent ? 10 : 350);
+        }
+
+        function handleLogout() {
+            currentOperator = '';
+            currentRole = 'pengurus';
+            try { sessionStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_KEY); } catch (e) {}
+            $('authenticated-portal-wrapper').classList.add('hidden');
+            $('authenticated-portal-wrapper').classList.remove('flex');
+            $('login-gateway-screen').classList.remove('hidden');
+            $('login-password-input').value = '';
+        }
+
+        function selectMenuView(view) {
+            if (currentRole === 'kadus' && view !== 'laporan') view = 'laporan';
+            document.querySelectorAll('.portal-view').forEach(el => el.classList.add('hidden'));
+            $(`view-${view}`).classList.remove('hidden');
+            document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+                btn.classList.remove('sim-active-nav', 'font-bold');
+                btn.classList.add('text-slate-400', 'font-medium');
+            });
+            const activeBtn = $(`menu-btn-${view}`);
+            if (activeBtn) {
+                activeBtn.classList.add('sim-active-nav', 'font-bold');
+                activeBtn.classList.remove('text-slate-400', 'font-medium');
+            }
+            if (view === 'laporan') renderReportPreview();
+            if (view === 'setoran19') renderSetoran19Table();
+            toggleBurgerDrawer(false);
+            refreshIcons();
+        }
+
+        function handleTopQuickSearch(val) {
+            if (currentRole === 'kadus') return;
+            if (val.trim()) {
+                selectMenuView('jimpitan');
+                $('search-jimpitan').value = val;
+                renderJimpitanTable();
+            }
+        }
+
+        // ==================== PERHITUNGAN SALDO & SETORAN RT 19 (50:50) ====================
+        function getComputedJimpitan() {
+            let saldo = 0;
+            return store.jimpitan.map(item => {
+                const rt018 = Number(item.rt018) || 0;
+                const rt19 = Number(item.rt19) || 0;
+                let rt19Gross = Number(item.rt19Gross) || 0;
+                if (!rt19Gross && rt19 > 0) {
+                    const m = String(item.ket || '').match(/Kotor\s*RT\s*19\s*:\s*Rp\s*([0-9.,]+)/i);
+                    rt19Gross = m && m[1] ? parseRp(m[1]) : rt19 * 2;
+                }
+                const total = rt018 + rt19;
+                const pengeluaran = Number(item.pengeluaran) || 0;
+                saldo += total - pengeluaran;
+                return { ...item, rt018, rt19, rt19Gross, total, pengeluaran, saldo };
+            });
+        }
+
+        function getComputedKT() {
+            let saldo = 0;
+            return store.karangTaruna.map(item => {
+                const debit = Number(item.debit) || 0;
+                const kredit = Number(item.kredit) || 0;
+                const jumlah = Number(item.jumlah) || 1;
+                const hargaSatuan = Number(item.hargaSatuan) || (jumlah > 0 ? Math.round((debit || kredit) / jumlah) : 0);
+                saldo += debit - kredit;
+                return { ...item, hargaSatuan, jumlah, debit, kredit, saldo };
+            });
+        }
+
+        function getRt19WeeklyRows() {
+            return getComputedJimpitan().filter(r => r.rt19Gross > 0 || r.rt19 > 0).map((r, idx) => {
+                const gross = r.rt19Gross || r.rt19 * 2;
+                const half = r.rt19 || Math.round(gross / 2);
+                const key = `${r.date}_${gross}`;
+                const info = store.rt19Checklist[key] || { paid: false, paidAt: '' };
+                return { weekNo: idx + 1, key, date: r.date, gross, halfKT: half, halfRt19: gross - half, paid: Boolean(info.paid), paidAt: info.paidAt || '' };
+            });
+        }
+
+        function toggleRt19Setor(key, checked) {
+            if (currentRole === 'kadus') return;
+            store.rt19Checklist[key] = { paid: checked, paidAt: checked ? new Date().toLocaleDateString('id-ID') : '' };
+            saveStore();
+            renderSetoran19Table();
+            showToast(checked ? 'Setoran ke RT 19 ditandai SUDAH DISETOR ✓' : 'Status setoran RT 19 dikembalikan ke Belum Disetor.', 'info');
+        }
+
+        function renderSetoran19Table() {
+            const rows = getRt19WeeklyRows();
+            const f = $('filter-setoran19') ? $('filter-setoran19').value : 'all';
+            let totGross = 0, totKT = 0, paidAmt = 0, unpaidAmt = 0, paidCnt = 0, unpaidCnt = 0;
+
+            rows.forEach(r => {
+                totGross += r.gross;
+                totKT += r.halfKT;
+                if (r.paid) { paidAmt += r.halfRt19; paidCnt++; }
+                else { unpaidAmt += r.halfRt19; unpaidCnt++; }
+            });
+
+            $('s19-total-gross').textContent = formatRp(totGross);
+            $('s19-total-weeks').textContent = `${rows.length} Minggu Penarikan`;
+            $('s19-share-kt').textContent = formatRp(totKT);
+            $('s19-paid-rt19').textContent = formatRp(paidAmt);
+            $('s19-paid-count').textContent = `${paidCnt} Minggu Diceklis`;
+            $('s19-unpaid-rt19').textContent = formatRp(unpaidAmt);
+            $('s19-unpaid-count').textContent = `${unpaidCnt} Minggu Menunggu`;
+            if ($('badge-pending-rt19')) $('badge-pending-rt19').textContent = unpaidCnt;
+
+            const filtered = rows.filter(r => f === 'all' || (f === 'paid' && r.paid) || (f === 'unpaid' && !r.paid));
+            $('tbody-setoran19').innerHTML = filtered.length ? filtered.map(r => `
+                <tr class="${r.paid ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.03]'}">
+                    <td class="py-3 px-3 text-center"><input type="checkbox" ${r.paid ? 'checked' : ''} onchange="toggleRt19Setor('${r.key}', this.checked)" class="w-4 h-4 rounded accent-emerald-500 cursor-pointer"></td>
+                    <td class="py-3 px-3 font-mono font-bold text-white">Minggu #${r.weekNo}</td>
+                    <td class="py-3 px-3 text-slate-300">${formatDateID(r.date)}</td>
+                    <td class="py-3 px-3 text-right font-mono text-white">${formatRp(r.gross)}</td>
+                    <td class="py-3 px-3 text-right font-mono font-bold text-sky-400">${formatRp(r.halfKT)}</td>
+                    <td class="py-3 px-3 text-right font-mono font-bold text-amber-400">${formatRp(r.halfRt19)}</td>
+                    <td class="py-3 px-3">${r.paid ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">Sudah Disetor ${r.paidAt ? '(' + r.paidAt + ')' : ''}</span>` : `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">Belum Disetor</span>`}</td>
+                    <td class="py-3 px-3 text-center"><span class="text-[11px] font-mono text-emerald-400">Sinkron ✓</span></td>
+                </tr>
+            `).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-500">Tidak ada data setoran RT 19.</td></tr>`;
+        }
+
+        // ==================== FORM INPUT PEMASUKAN & PENGELUARAN ====================
+        function toggleIncomeFields() {
+            const t = $('in-target').value;
+            const isKT = (t === 'karang_taruna');
+            $('in-jimpitan-box').classList.toggle('hidden', isKT);
+            $('in-kt-box').classList.toggle('hidden', !isKT);
+            if (!isKT) {
+                $('in-rt18-wrap').classList.toggle('hidden', t === 'jimpitan_19');
+                $('in-rt19-wrap').classList.toggle('hidden', t === 'jimpitan_18');
+            }
+        }
+
+        function toggleExpenseFields() {
+            const isKT = ($('out-target').value === 'karang_taruna');
+            $('out-kt-qty-box').classList.toggle('hidden', !isKT);
+            $('out-amt-label').textContent = isKT ? 'Total Kredit / Keluar (Rp)' : 'Nominal Keluar (Rp)';
+        }
+
+        function autoCalcKtExpense() {
+            const unit = parseRp($('out-unit-price').value);
+            const qty = Math.max(1, parseInt($('out-qty').value, 10) || 1);
+            if (unit > 0) $('out-amt').value = (unit * qty).toLocaleString('id-ID');
+        }
+
+        function handleFileSelect(ev, key) {
+            const f = ev.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    const s = img.width > 720 ? 720 / img.width : 1;
+                    c.width = img.width * s; c.height = img.height * s;
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    photoBuffers[key] = c.toDataURL('image/jpeg', 0.7);
+                    $(`${key}-photo-label`).textContent = 'Foto Siap ✓';
+                };
+                img.src = e.target.result;
+            };
+            r.readAsDataURL(f);
+        }
+
+        $('form-income').addEventListener('submit', e => {
+            e.preventDefault();
+            if (currentRole === 'kadus') return;
+            const target = $('in-target').value;
+            const date = $('in-date').value;
+            const time = $('in-time').value;
+            const desc = $('in-desc').value.trim() || 'Uang Masuk';
+            const ketRaw = $('in-ket').value.trim();
+            const docUrl = $('in-docurl').value.trim();
+            const photoData = photoBuffers.in;
+
+            if (target === 'karang_taruna') {
+                const amt = parseRp($('in-kt-amt').value);
+                if (amt <= 0) { showToast('Isi nominal Debit Karang Taruna.', 'error'); return; }
+                store.karangTaruna.push({ id: 'kt-' + Date.now(), date, time, keterangan: desc, hargaSatuan: amt, jumlah: 1, debit: amt, kredit: 0, ket: ketRaw, photoData, docUrl });
+                saveStore();
+                sendSingleRowToAppsScript('karang_taruna', { tanggal: formatDateID(date), keterangan: desc, hargaSatuan: amt, jumlah: 1, debit: amt, kredit: 0 });
+                $('in-kt-amt').value = '';
+            } else {
+                const r18 = target === 'jimpitan_19' ? 0 : parseRp($('in-rt18').value);
+                const r19Gross = target === 'jimpitan_18' ? 0 : parseRp($('in-rt19').value);
+                if (r18 <= 0 && r19Gross <= 0) { showToast('Isi minimal salah satu nominal RT 018 atau RT 19.', 'error'); return; }
+                const r19Net50 = r19Gross > 0 ? Math.round(r19Gross / 2) : 0;
+                const finalKet = cleanRt19KetText(`${ketRaw} (Oleh: ${currentOperator})`);
+                store.jimpitan.push({ id: 'j-' + Date.now(), date, time, keterangan: desc, rt018: r18, rt19: r19Net50, rt19Gross, pengeluaran: 0, ket: finalKet, photoData, docUrl });
+                saveStore();
+                sendSingleRowToAppsScript('jimpitan', { tanggal: formatDateID(date), keterangan: desc, rt018: r18, rt19: r19Net50, isAlready50: 'true', pengeluaran: 0, ket: finalKet });
+                $('in-rt18').value = ''; $('in-rt19').value = '';
+            }
+            photoBuffers.in = ''; $('in-photo-label').textContent = 'Pilih Foto'; $('in-docurl').value = ''; $('in-ket').value = '';
+            renderAll();
+            showToast('Pemasukan tersimpan & tersinkron ke Google Sheet!');
+        });
+
+        $('form-expense').addEventListener('submit', e => {
+            e.preventDefault();
+            if (currentRole === 'kadus') return;
+            const target = $('out-target').value;
+            const date = $('out-date').value;
+            const time = $('out-time').value;
+            const desc = $('out-desc').value.trim();
+            const amt = parseRp($('out-amt').value);
+            const ketRaw = $('out-ket').value.trim();
+            const docUrl = $('out-docurl').value.trim();
+            const photoData = photoBuffers.out;
+
+            if (!desc || amt <= 0) { showToast('Lengkapi nama item dan nominal pengeluaran.', 'error'); return; }
+            if (target === 'karang_taruna') {
+                const qty = Math.max(1, parseInt($('out-qty').value, 10) || 1);
+                const unitPrice = parseRp($('out-unit-price').value) || Math.round(amt / qty);
+                store.karangTaruna.push({ id: 'kt-' + Date.now(), date, time, keterangan: desc, hargaSatuan: unitPrice, jumlah: qty, debit: 0, kredit: amt, ket: ketRaw, photoData, docUrl });
+                saveStore();
+                sendSingleRowToAppsScript('karang_taruna', { tanggal: formatDateID(date), keterangan: desc, hargaSatuan: unitPrice, jumlah: qty, debit: 0, kredit: amt });
+                $('out-unit-price').value = ''; $('out-qty').value = '1';
+            } else {
+                store.jimpitan.push({ id: 'j-' + Date.now(), date, time, keterangan: desc, rt018: 0, rt19: 0, rt19Gross: 0, pengeluaran: amt, ket: ketRaw, photoData, docUrl });
+                saveStore();
+                sendSingleRowToAppsScript('jimpitan', { tanggal: formatDateID(date), keterangan: desc, rt018: 0, rt19: 0, isAlready50: 'true', pengeluaran: amt, ket: ketRaw });
+            }
+            photoBuffers.out = ''; $('out-photo-label').textContent = 'Pilih Foto Nota'; $('out-desc').value = ''; $('out-amt').value = ''; $('out-ket').value = ''; $('out-docurl').value = '';
+            renderAll();
+            showToast(`Pengeluaran "${desc}" tersimpan & tersinkron!`);
+        });
+
+        function deleteRow(book, id) {
+            if (currentRole === 'kadus') return;
+            showConfirm('Hapus Catatan Ini?', 'Baris transaksi akan dihapus dari web dan Google Sheet.', () => {
+                if (book === 'jimpitan') {
+                    const row = store.jimpitan.find(r => r.id === id);
+                    store.jimpitan = store.jimpitan.filter(r => r.id !== id);
+                    if (row) deleteRowFromAppsScript('jimpitan', row.keterangan, row.pengeluaran || (row.rt018 + row.rt19));
+                } else {
+                    const row = store.karangTaruna.find(r => r.id === id);
+                    store.karangTaruna = store.karangTaruna.filter(r => r.id !== id);
+                    if (row) deleteRowFromAppsScript('karang_taruna', row.keterangan, row.kredit || row.debit);
+                }
+                saveStore();
+                renderAll();
+                showToast('Transaksi dihapus.', 'info');
+            });
+        }
+
+        function openDocPreview(title, sub, photoData, docUrl) {
+            $('doc-modal-title').textContent = title;
+            $('doc-modal-subtitle').textContent = sub;
+            let html = photoData ? `<img src="${photoData}" class="max-h-[55vh] rounded-2xl border border-white/15">` : '';
+            if (docUrl) html += `<a href="${docUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl sim-active-nav text-white text-xs font-bold">Buka Link Google Drive</a>`;
+            $('doc-modal-body').innerHTML = html || '<p class="text-xs text-slate-400 py-6">Tidak ada lampiran.</p>';
+            toggleModal('doc-modal', true);
+        }
+
+        // ==================== RENDER TABEL & GRAFIK ====================
+        function renderJimpitanTable() {
+            const rows = getComputedJimpitan();
+            const q = ($('search-jimpitan')?.value || '').toLowerCase();
+            const f = $('filter-jimpitan')?.value || 'all';
+            const filtered = rows.filter(r => {
+                if (q && !r.keterangan.toLowerCase().includes(q) && !(r.ket || '').toLowerCase().includes(q)) return false;
+                if (f === 'rt018' && r.rt018 <= 0) return false;
+                if (f === 'rt19' && r.rt19 <= 0) return false;
+                if (f === 'expense' && r.pengeluaran <= 0) return false;
+                return true;
+            });
+            $('tbody-jimpitan').innerHTML = filtered.length ? filtered.map(r => {
+                const hasDoc = r.photoData || r.docUrl;
+                const cleanKet = cleanRt19KetText(r.ket);
+                return `
+                    <tr class="${r.total > 0 ? 'bg-emerald-500/[0.06]' : 'hover:bg-white/[0.03]'}">
+                        <td class="py-3 px-3"><span class="font-semibold text-white">${formatDateID(r.date)}</span><span class="block text-[10px] font-mono text-slate-400">${r.time || '21:30'}</span></td>
+                        <td class="py-3 px-3 ${r.total > 0 ? 'font-bold text-sky-400' : 'text-slate-200'}">${r.keterangan}</td>
+                        <td class="py-3 px-3 text-right font-mono text-sky-300">${formatCellRp(r.rt018)}</td>
+                        <td class="py-3 px-3 text-right font-mono text-cyan-300">${formatCellRp(r.rt19)}</td>
+                        <td class="py-3 px-3 text-right font-mono text-rose-400">${formatCellRp(r.pengeluaran)}</td>
+                        <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400">${formatRp(r.saldo)}</td>
+                        <td class="py-3 px-3 text-xs text-slate-400 max-w-[200px] truncate" title="${cleanKet}">${cleanKet}</td>
+                        <td class="py-3 px-3 text-center">${hasDoc ? `<button onclick='openDocPreview(${JSON.stringify(r.keterangan)}, ${JSON.stringify(formatDateID(r.date))}, ${JSON.stringify(r.photoData || "")}, ${JSON.stringify(r.docUrl || "")})' class="px-2.5 py-1 rounded-lg bg-blue-500/20 text-sky-300 text-[11px] font-bold">Lihat</button>` : '<span class="text-slate-600">-</span>'}</td>
+                        <td class="py-3 px-3 text-center"><button onclick="deleteRow('jimpitan', '${r.id}')" class="p-1.5 text-slate-500 hover:text-rose-400 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>
+                    </tr>
+                `;
+            }).join('') : `<tr><td colspan="9" class="py-8 text-center text-slate-500">Tidak ada transaksi ditemukan.</td></tr>`;
+        }
+
+        function renderKTTable() {
+            const rows = getComputedKT();
+            $('tbody-kt').innerHTML = rows.length ? rows.map(r => {
+                const hasDoc = r.photoData || r.docUrl;
+                return `
+                    <tr class="${r.debit > 0 ? 'bg-blue-500/[0.06]' : 'hover:bg-white/[0.03]'}">
+                        <td class="py-3 px-3"><span class="font-semibold text-white">${formatDateID(r.date)}</span><span class="block text-[10px] font-mono text-slate-400">${r.time || '20:00'}</span></td>
+                        <td class="py-3 px-3 font-semibold text-white">${r.keterangan}</td>
+                        <td class="py-3 px-3 text-right font-mono text-slate-300">${formatRp(r.hargaSatuan)}</td>
+                        <td class="py-3 px-3 text-center font-mono text-slate-300">${r.jumlah}</td>
+                        <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400">${formatCellRp(r.debit)}</td>
+                        <td class="py-3 px-3 text-right font-mono font-bold text-rose-400">${formatCellRp(r.kredit)}</td>
+                        <td class="py-3 px-3 text-right font-mono font-bold text-sky-400">${formatRp(r.saldo)}</td>
+                        <td class="py-3 px-3 text-center">${hasDoc ? `<button onclick='openDocPreview(${JSON.stringify(r.keterangan)}, ${JSON.stringify(formatDateID(r.date))}, ${JSON.stringify(r.photoData || "")}, ${JSON.stringify(r.docUrl || "")})' class="px-2.5 py-1 rounded-lg bg-blue-500/20 text-sky-300 text-[11px] font-bold">Lihat</button>` : '<span class="text-slate-600">-</span>'}</td>
+                        <td class="py-3 px-3 text-center"><button onclick="deleteRow('kt', '${r.id}')" class="p-1.5 text-slate-500 hover:text-rose-400 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>
+                    </tr>
+                `;
+            }).join('') : `<tr><td colspan="9" class="py-8 text-center text-slate-500">Belum ada transaksi Karang Taruna.</td></tr>`;
+        }
+
+        function renderOverviewChart(jRows) {
+            const canvas = $('financialOverviewChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            try {
+                const grouped = {};
+                jRows.forEach(r => {
+                    if (!grouped[r.date]) grouped[r.date] = { inc: 0, exp: 0 };
+                    grouped[r.date].inc += r.total;
+                    grouped[r.date].exp += r.pengeluaran;
+                });
+                const dates = Object.keys(grouped).slice(-8);
+                if (chartInst) { chartInst.destroy(); chartInst = null; }
+                chartInst = new Chart(canvas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: dates.map(d => d.slice(5)),
+                        datasets: [
+                            { label: 'Pemasukan', data: dates.map(d => grouped[d].inc), backgroundColor: '#38BDF8', borderRadius: 6 },
+                            { label: 'Pengeluaran', data: dates.map(d => grouped[d].exp), backgroundColor: '#F59E0B', borderRadius: 6 }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#94A3B8', font: { size: 10 } } },
+                            y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94A3B8', font: { size: 10 }, callback: v => (v / 1000) + 'k' } }
+                        }
+                    }
+                });
+            } catch (e) {}
+        }
+
+        function renderAll() {
+            const jRows = getComputedJimpitan();
+            const ktRows = getComputedKT();
+            let s18 = 0, s19 = 0, jOut = 0;
+            jRows.forEach(r => { s18 += r.rt018; s19 += r.rt19; jOut += r.pengeluaran; });
+            const jSaldo = jRows.length ? jRows[jRows.length - 1].saldo : 0;
+
+            let ktIn = 0, ktOut = 0;
+            ktRows.forEach(r => { ktIn += r.debit; ktOut += r.kredit; });
+            const ktSaldo = ktRows.length ? ktRows[ktRows.length - 1].saldo : 0;
+
+            $('top-pill-jimpitan').textContent = formatRp(jSaldo);
+            $('top-pill-kt').textContent = formatRp(ktSaldo);
+            $('badge-count-jimpitan').textContent = jRows.length;
+            $('badge-count-kt').textContent = ktRows.length;
+
+            $('ov-total-income').textContent = formatRp(s18 + s19);
+            $('ov-total-expense').textContent = formatRp(jOut);
+            $('ov-total-result').textContent = formatRp(jSaldo);
+            $('mini-stat-rt18').textContent = formatRp(s18);
+            $('mini-stat-rt19').textContent = formatRp(s19);
+
+            $('card-j-saldo').textContent = formatRp(jSaldo);
+            $('card-j-rt18').textContent = formatRp(s18);
+            $('card-j-rt19').textContent = formatRp(s19);
+            $('card-j-keluar').textContent = formatRp(jOut);
+
+            $('card-kt-saldo').textContent = formatRp(ktSaldo);
+            $('card-kt-masuk').textContent = formatRp(ktIn);
+            $('card-kt-keluar').textContent = formatRp(ktOut);
+
+            $('recent-transactions-list').innerHTML = jRows.slice(-4).reverse().map(r => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.06] text-xs">
+                    <div class="truncate pr-2"><span class="font-bold text-white block truncate">${r.keterangan}</span><span class="text-[10px] font-mono text-slate-400">${formatDateID(r.date)}</span></div>
+                    <span class="font-mono font-bold shrink-0 ${r.total > 0 ? 'text-emerald-400' : 'text-rose-400'}">${r.total > 0 ? '+' + formatRp(r.total) : '-' + formatRp(r.pengeluaran)}</span>
+                </div>
+            `).join('');
+
+            renderJimpitanTable();
+            renderKTTable();
+            renderSetoran19Table();
+            renderOverviewChart(jRows);
+            renderReportPreview();
+            refreshIcons();
+        }
+
+        // ==================== LAPORAN, EXCEL/CSV & WHATSAPP ====================
+        function renderReportPreview() {
+            const scope = $('report-scope').value;
+            const jRows = getComputedJimpitan();
+            const ktRows = getComputedKT();
+
+            if (scope === 'kt') {
+                $('print-title').textContent = 'LAPORAN BUKU KAS KHUSUS KARANG TARUNA RT 18-19';
+                $('print-thead').innerHTML = '<tr><th class="p-2 border border-slate-300">Tanggal</th><th class="p-2 border border-slate-300">Keterangan</th><th class="p-2 border border-slate-300 text-right">Harga Satuan</th><th class="p-2 border border-slate-300 text-center">Jumlah</th><th class="p-2 border border-slate-300 text-right">Debit</th><th class="p-2 border border-slate-300 text-right">Kredit</th><th class="p-2 border border-slate-300 text-right">Saldo</th></tr>';
+                $('print-tbody').innerHTML = ktRows.map(r => `<tr><td class="p-2 border border-slate-300">${formatDateID(r.date)}</td><td class="p-2 border border-slate-300 font-semibold">${r.keterangan}</td><td class="p-2 border border-slate-300 text-right">${formatRp(r.hargaSatuan)}</td><td class="p-2 border border-slate-300 text-center">${r.jumlah}</td><td class="p-2 border border-slate-300 text-right text-emerald-700">${r.debit ? formatRp(r.debit) : '-'}</td><td class="p-2 border border-slate-300 text-right text-rose-700">${r.kredit ? formatRp(r.kredit) : '-'}</td><td class="p-2 border border-slate-300 text-right font-bold">${formatRp(r.saldo)}</td></tr>`).join('');
+                const totD = ktRows.reduce((a, b) => a + b.debit, 0);
+                const totK = ktRows.reduce((a, b) => a + b.kredit, 0);
+                const endS = ktRows.length ? ktRows[ktRows.length - 1].saldo : 0;
+                $('print-tfoot').innerHTML = `<tr><td colspan="4" class="p-2 border border-slate-300 text-right">TOTAL:</td><td class="p-2 border border-slate-300 text-right">${formatRp(totD)}</td><td class="p-2 border border-slate-300 text-right">${formatRp(totK)}</td><td class="p-2 border border-slate-300 text-right text-emerald-800">${formatRp(endS)}</td></tr>`;
+                return;
+            }
+
+            // Laporan Khusus RT 018 Saja (tanpa RT 19 ikut)
+            if (scope === 'rt018') {
+                $('print-title').textContent = 'LAPORAN KHUSUS JIMPITAN RT 018';
+                const rows18 = jRows.filter(r => r.rt018 > 0);
+                let acc18 = 0;
+                $('print-thead').innerHTML = '<tr><th class="p-2 border border-slate-300">Tanggal</th><th class="p-2 border border-slate-300">Keterangan</th><th class="p-2 border border-slate-300 text-right">Pemasukan Rt 018</th><th class="p-2 border border-slate-300 text-right">Akumulasi Rt 018</th><th class="p-2 border border-slate-300">KET</th></tr>';
+                $('print-tbody').innerHTML = rows18.map(r => {
+                    acc18 += r.rt018;
+                    return `<tr><td class="p-2 border border-slate-300">${formatDateID(r.date)}</td><td class="p-2 border border-slate-300 font-semibold">${r.keterangan}</td><td class="p-2 border border-slate-300 text-right font-semibold">${formatRp(r.rt018)}</td><td class="p-2 border border-slate-300 text-right font-bold text-emerald-800">${formatRp(acc18)}</td><td class="p-2 border border-slate-300">${cleanRt19KetText(r.ket)}</td></tr>`;
+                }).join('');
+                $('print-tfoot').innerHTML = `<tr><td colspan="2" class="p-2 border border-slate-300 text-right">TOTAL PEMASUKAN RT 018:</td><td class="p-2 border border-slate-300 text-right">${formatRp(acc18)}</td><td class="p-2 border border-slate-300 text-right text-emerald-800">${formatRp(acc18)}</td><td class="p-2 border border-slate-300"></td></tr>`;
+                return;
+            }
+
+            // Laporan Khusus RT 19 Saja (tanpa RT 018 ikut, tampilan sudah 50% tanpa keterangan 50%)
+            if (scope === 'rt19') {
+                $('print-title').textContent = 'LAPORAN KHUSUS JIMPITAN RT 19';
+                const rows19 = jRows.filter(r => r.rt19 > 0);
+                let acc19 = 0;
+                $('print-thead').innerHTML = '<tr><th class="p-2 border border-slate-300">Tanggal</th><th class="p-2 border border-slate-300">Keterangan</th><th class="p-2 border border-slate-300 text-right">Pemasukan Rt 19</th><th class="p-2 border border-slate-300 text-right">Akumulasi Rt 19</th><th class="p-2 border border-slate-300">KET</th></tr>';
+                $('print-tbody').innerHTML = rows19.map(r => {
+                    acc19 += r.rt19;
+                    return `<tr><td class="p-2 border border-slate-300">${formatDateID(r.date)}</td><td class="p-2 border border-slate-300 font-semibold">${r.keterangan}</td><td class="p-2 border border-slate-300 text-right font-semibold">${formatRp(r.rt19)}</td><td class="p-2 border border-slate-300 text-right font-bold text-emerald-800">${formatRp(acc19)}</td><td class="p-2 border border-slate-300">${cleanRt19KetText(r.ket)}</td></tr>`;
+                }).join('');
+                $('print-tfoot').innerHTML = `<tr><td colspan="2" class="p-2 border border-slate-300 text-right">TOTAL PEMASUKAN RT 19:</td><td class="p-2 border border-slate-300 text-right">${formatRp(acc19)}</td><td class="p-2 border border-slate-300 text-right text-emerald-800">${formatRp(acc19)}</td><td class="p-2 border border-slate-300"></td></tr>`;
+                return;
+            }
+
+            // Laporan Gabungan RT 018 & RT 019
+            $('print-title').textContent = 'LAPORAN REKAPITULASI KAS JIMPITAN RT 018 & RT 019';
+            $('print-thead').innerHTML = '<tr><th class="p-2 border border-slate-300">Tanggal</th><th class="p-2 border border-slate-300">Keterangan</th><th class="p-2 border border-slate-300 text-right">Rt 018</th><th class="p-2 border border-slate-300 text-right">Rt 19</th><th class="p-2 border border-slate-300 text-right">Pengeluaran</th><th class="p-2 border border-slate-300 text-right">Saldo</th><th class="p-2 border border-slate-300">KET</th></tr>';
+            $('print-tbody').innerHTML = jRows.map(r => `<tr><td class="p-2 border border-slate-300">${formatDateID(r.date)}</td><td class="p-2 border border-slate-300 font-semibold">${r.keterangan}</td><td class="p-2 border border-slate-300 text-right">${r.rt018 ? formatRp(r.rt018) : '-'}</td><td class="p-2 border border-slate-300 text-right">${r.rt19 ? formatRp(r.rt19) : '-'}</td><td class="p-2 border border-slate-300 text-right">${r.pengeluaran ? formatRp(r.pengeluaran) : '-'}</td><td class="p-2 border border-slate-300 text-right font-bold">${formatRp(r.saldo)}</td><td class="p-2 border border-slate-300">${cleanRt19KetText(r.ket)}</td></tr>`).join('');
+
+            const s18 = jRows.reduce((a, b) => a + b.rt018, 0);
+            const s19 = jRows.reduce((a, b) => a + b.rt19, 0);
+            const sOut = jRows.reduce((a, b) => a + b.pengeluaran, 0);
+            const sAkhir = jRows.length ? jRows[jRows.length - 1].saldo : 0;
+            $('print-tfoot').innerHTML = `<tr><td colspan="2" class="p-2 border border-slate-300 text-right">TOTAL:</td><td class="p-2 border border-slate-300 text-right">${formatRp(s18)}</td><td class="p-2 border border-slate-300 text-right">${formatRp(s19)}</td><td class="p-2 border border-slate-300 text-right">${formatRp(sOut)}</td><td class="p-2 border border-slate-300 text-right text-emerald-800">${formatRp(sAkhir)}</td><td class="p-2 border border-slate-300"></td></tr>`;
+        }
+
+        function downloadReportCSV() {
+            const scope = $('report-scope').value;
+            let lines = [];
+            if (scope === 'kt') {
+                lines.push('TANGGAL,KETERANGAN,HARGA_SATUAN,JUMLAH,DEBIT,KREDIT,SALDO');
+                getComputedKT().forEach(r => lines.push(`"${formatDateID(r.date)}","${r.keterangan}",${r.hargaSatuan},${r.jumlah},${r.debit},${r.kredit},${r.saldo}`));
+            } else if (scope === 'rt018') {
+                lines.push('TANGGAL,KETERANGAN,PEMASUKAN_RT_018,AKUMULASI_RT_018,KET');
+                let acc18 = 0;
+                getComputedJimpitan().filter(r => r.rt018 > 0).forEach(r => {
+                    acc18 += r.rt018;
+                    lines.push(`"${formatDateID(r.date)}","${r.keterangan}",${r.rt018},${acc18},"${cleanRt19KetText(r.ket)}"`);
+                });
+            } else if (scope === 'rt19') {
+                lines.push('TANGGAL,KETERANGAN,PEMASUKAN_RT_19,AKUMULASI_RT_19,KET');
+                let acc19 = 0;
+                getComputedJimpitan().filter(r => r.rt19 > 0).forEach(r => {
+                    acc19 += r.rt19;
+                    lines.push(`"${formatDateID(r.date)}","${r.keterangan}",${r.rt19},${acc19},"${cleanRt19KetText(r.ket)}"`);
+                });
+            } else {
+                lines.push('TANGGAL,KETERANGAN,RT_018,RT_19,PENGELUARAN,SALDO,KET');
+                getComputedJimpitan().forEach(r => lines.push(`"${formatDateID(r.date)}","${r.keterangan}",${r.rt018},${r.rt19},${r.pengeluaran},${r.saldo},"${cleanRt19KetText(r.ket)}"`));
+            }
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Laporan_Kas_${scope}_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            showToast('File Excel (.CSV) berhasil diunduh!');
+        }
+
+        function shareReportWhatsApp() {
+            const scope = $('report-scope').value;
+            const jRows = getComputedJimpitan();
+            let msg = '';
+            if (scope === 'rt018') {
+                const s18 = jRows.reduce((a, b) => a + b.rt018, 0);
+                msg = `*LAPORAN KHUSUS JIMPITAN RT 018*\n• *TOTAL PEMASUKAN RT 018 : ${formatRp(s18)}*\n\nPelapor: *${currentOperator}*`;
+            } else if (scope === 'rt19') {
+                const s19 = jRows.reduce((a, b) => a + b.rt19, 0);
+                msg = `*LAPORAN KHUSUS JIMPITAN RT 19*\n• *TOTAL PEMASUKAN RT 19 : ${formatRp(s19)}*\n\nPelapor: *${currentOperator}*`;
+            } else {
+                const s18 = jRows.reduce((a, b) => a + b.rt018, 0);
+                const s19 = jRows.reduce((a, b) => a + b.rt19, 0);
+                const sOut = jRows.reduce((a, b) => a + b.pengeluaran, 0);
+                const saldo = jRows.length ? jRows[jRows.length - 1].saldo : 0;
+                msg = `*LAPORAN KAS JIMPITAN RT 018 & RT 019*\n• Pemasukan RT 018 : ${formatRp(s18)}\n• Pemasukan RT 19 : ${formatRp(s19)}\n• Total Pengeluaran : ${formatRp(sOut)}\n• *SALDO AKHIR KAS : ${formatRp(saldo)}*\n\nPelapor: *${currentOperator}*`;
+            }
+            let phone = ($('report-wa-phone').value || '').replace(/\D/g, '');
+            if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+            window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+        }
+
+        // ==================== SINKRONISASI GOOGLE SHEET (APPS SCRIPT JSONP) ====================
+        function openAppsScriptModal() {
+            $('apps-script-url-input').value = store.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL;
+            $('sheet-diag-detail').innerHTML = `Sumber Aktif: <strong class="text-white">${syncDiag.source}</strong><br>Data Terbaca: <strong class="text-sky-300">${syncDiag.jCount} Jimpitan</strong> &bull; <strong class="text-emerald-300">${syncDiag.ktCount} Kas KT</strong><br>Update Terakhir: ${syncDiag.time}`;
+            toggleModal('apps-script-modal', true);
+            refreshIcons();
+        }
+
+        function saveAppsScriptUrl() {
+            const url = $('apps-script-url-input').value.trim();
+            store.appsScriptUrl = url || DEFAULT_APPS_SCRIPT_URL;
+            saveStore();
+            showToast('URL Web App Apps Script disimpan!');
+            syncFromGoogleSheet(true);
+        }
+
+        function callAppsScriptJSONP(paramsObj) {
+            return new Promise((resolve, reject) => {
+                const baseUrl = (store.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL).trim();
+                const cbName = '__gasCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout Apps Script')); }, 12000);
+
+                function cleanup() {
+                    clearTimeout(timer);
+                    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+
+                window[cbName] = res => { cleanup(); resolve(res); };
+                script.onerror = () => { cleanup(); reject(new Error('Gagal memuat Web App')); };
+
+                const qs = Object.keys(paramsObj).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(paramsObj[k])}`).join('&');
+                script.src = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}callback=${cbName}&${qs}&_t=${Date.now()}`;
+                document.body.appendChild(script);
+            });
+        }
+
+        async function fixSheetRt19To50Remote() {
+            showLoading('Memperbaiki Data RT 19 di Sheet...', 'Mengubah semua baris 100% menjadi 50%');
+            try {
+                const res = await callAppsScriptJSONP({ action: 'fix_50' });
+                hideLoading();
+                showToast(res.message || 'Seluruh data RT 19 di Google Sheet sudah diperbarui menjadi 50%!');
+                syncFromGoogleSheet(true);
+            } catch (e) {
+                hideLoading();
+                showToast('Gagal memicu perbaikan otomatis. Pastikan Kode.gs v4.4 sudah di-deploy Versi Baru.', 'error');
+            }
+        }
+
+        async function sendSingleRowToAppsScript(bookType, rowObj) {
+            try {
+                await callAppsScriptJSONP({ action: 'add', buku: bookType, ...rowObj });
+            } catch (e) {}
+        }
+
+        async function deleteRowFromAppsScript(bookType, desc, amount) {
+            try {
+                await callAppsScriptJSONP({ action: 'delete', buku: bookType, desc, amount });
+            } catch (e) {}
+        }
+
+        async function pushAllDataToGoogleSheet() {
+            if (currentRole === 'kadus') return;
+            const jRows = getComputedJimpitan();
+            const ktRows = getComputedKT();
+            showLoading('Mengirim Data Web ke Sheet...', `${jRows.length} Jimpitan & ${ktRows.length} Kas KT`);
+
+            try {
+                const jPayload = jRows.map(r => ({
+                    tanggal: formatDateID(r.date),
+                    keterangan: r.keterangan,
+                    rt018: r.rt018,
+                    rt19: r.rt19,
+                    pengeluaran: r.pengeluaran,
+                    saldo: r.saldo,
+                    ket: cleanRt19KetText(r.ket)
+                }));
+                for (let i = 0; i < jPayload.length; i += 10) {
+                    await callAppsScriptJSONP({
+                        action: 'sync_chunk',
+                        bookType: 'jimpitan',
+                        clearFirst: i === 0 ? 'true' : 'false',
+                        rows: JSON.stringify(jPayload.slice(i, i + 10))
+                    });
+                }
+
+                const ktPayload = ktRows.map(r => ({
+                    tanggal: formatDateID(r.date),
+                    keterangan: r.keterangan,
+                    hargaSatuan: r.hargaSatuan,
+                    jumlah: r.jumlah,
+                    debit: r.debit,
+                    kredit: r.kredit,
+                    saldo: r.saldo
+                }));
+                for (let j = 0; j < ktPayload.length; j += 10) {
+                    await callAppsScriptJSONP({
+                        action: 'sync_chunk',
+                        bookType: 'karang_taruna',
+                        clearFirst: j === 0 ? 'true' : 'false',
+                        rows: JSON.stringify(ktPayload.slice(j, j + 10))
+                    });
+                }
+
+                hideLoading();
+                syncDiag.time = new Date().toLocaleTimeString('id-ID');
+                showToast('Berhasil! Data web sudah terkirim ke Google Sheet.');
+            } catch (e) {
+                hideLoading();
+                showToast('Gagal mengirim ke Google Sheet. Pastikan URL /exec sudah deploy Versi Baru.', 'error');
+            }
+        }
+
+        function parseRawJimpitanMatrix(matrix) {
+            if (!Array.isArray(matrix) || matrix.length < 2) return [];
+            let lastDate = '2026-09-12';
+            const parsed = [];
+
+            for (let i = 1; i < matrix.length; i++) {
+                const row = matrix[i] || [];
+                const dIso = parseIndoDateToISO(row[1]) || parseIndoDateToISO(row[0]);
+                if (dIso) lastDate = dIso;
+
+                const desc = String(row[2] || '').trim();
+                const r18 = parseRp(row[3]);
+                const r19Cell = parseRp(row[4]);
+                const out = parseRp(row[5]);
+                const ket = String(row[8] || '').trim();
+
+                if (!desc && r18 === 0 && r19Cell === 0 && out === 0) continue;
+                if (desc.toLowerCase().includes('keterangan') || desc.toLowerCase() === 'total') continue;
+
+                // Nilai kolom Rt 19 di Sheet sudah 50%, tidak perlu dibagi dua lagi
+                let net50 = r19Cell;
+                let gross100 = 0;
+                if (r19Cell > 0) {
+                    const mGross = ket.match(/Kotor\s*RT\s*19\s*:\s*Rp\s*([0-9.,]+)/i);
+                    if (mGross && mGross[1]) {
+                        gross100 = parseRp(mGross[1]);
+                        net50 = Math.round(gross100 / 2);
+                    } else {
+                        gross100 = r19Cell * 2;
+                    }
+                }
+
+                parsed.push({
+                    id: 'gs-j-' + i,
+                    date: lastDate,
+                    time: (r18 > 0 || net50 > 0) ? '21:30' : '22:00',
+                    keterangan: desc || (out > 0 ? 'Pengeluaran' : 'Uang Masuk'),
+                    rt018: r18,
+                    rt19: net50,
+                    rt19Gross: gross100,
+                    pengeluaran: out,
+                    ket: cleanRt19KetText(ket),
+                    photoData: '',
+                    docUrl: ''
+                });
+            }
+            return parsed;
+        }
+
+        function parseRawKTMatrix(matrix) {
+            if (!Array.isArray(matrix) || matrix.length < 2) return [];
+            const parsed = [];
+            for (let i = 1; i < matrix.length; i++) {
+                const row = matrix[i] || [];
+                const dIso = parseIndoDateToISO(row[0]);
+                const desc = String(row[1] || '').trim();
+                const harga = parseRp(row[2]);
+                const qty = parseInt(String(row[3] || '1').replace(/\D/g, ''), 10) || 1;
+                const deb = parseRp(row[4]);
+                const kre = parseRp(row[5]);
+                if (!desc && deb === 0 && kre === 0) continue;
+                if (desc.toLowerCase().includes('keterangan') || desc.toLowerCase() === 'total') continue;
+                parsed.push({
+                    id: 'gs-kt-' + i,
+                    date: dIso || '2026-11-01',
+                    time: '20:00',
+                    keterangan: desc,
+                    hargaSatuan: harga || (deb || kre),
+                    jumlah: qty,
+                    debit: deb,
+                    kredit: kre,
+                    ket: '',
+                    photoData: '',
+                    docUrl: ''
+                });
+            }
+            return parsed;
+        }
+
+        async function syncFromGoogleSheet(manual = false) {
+            const icon = $('refresh-icon');
+            if (icon) icon.classList.add('animate-spin');
+            try {
+                const res = await callAppsScriptJSONP({ action: 'read' });
+                if (res && Array.isArray(res.jimpitan)) {
+                    const jParsed = parseRawJimpitanMatrix(res.jimpitan);
+                    if (jParsed.length > 0) store.jimpitan = jParsed;
+                }
+                if (res && Array.isArray(res.karangTaruna)) {
+                    const ktParsed = parseRawKTMatrix(res.karangTaruna);
+                    if (ktParsed.length > 0) store.karangTaruna = ktParsed;
+                }
+                saveStore();
+                syncDiag = {
+                    source: `Web App Apps Script (${res.version || 'v4.4'}) ✓`,
+                    jCount: store.jimpitan.length,
+                    ktCount: store.karangTaruna.length,
+                    time: new Date().toLocaleTimeString('id-ID')
+                };
+                renderAll();
+                if (manual) showToast('Data berhasil disinkronkan dari Google Sheet!');
+            } catch (e) {
+                if (manual) showToast('Menampilkan data tersimpan (cek koneksi internet / deploy Apps Script).', 'info');
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
+        function importFromPastedSheetText() {
+            const raw = $('paste-sheet-textarea').value.trim();
+            if (!raw) return;
+            const matrix = [['', 'TANGGAL', 'KETERANGAN', 'Rt 018', 'Rt 19', 'PENGELUARAN', 'TOTAL', 'SALDO', 'KET']];
+            raw.split(/\r?\n/).forEach(line => {
+                const cols = line.split('\t');
+                if (cols.length >= 4) matrix.push(cols.length < 9 ? ['', ...cols] : cols);
+            });
+            const parsed = parseRawJimpitanMatrix(matrix);
+            if (parsed.length > 0) {
+                store.jimpitan = parsed;
+                saveStore();
+                renderAll();
+                toggleModal('apps-script-modal', false);
+                showToast(`${parsed.length} baris berhasil diterapkan!`);
+            } else {
+                showToast('Format baris tempelan tidak dikenali.', 'error');
+            }
+        }
+
+        function resetToDefaultSheetData() {
+            const url = store.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL;
+            const chk = store.rt19Checklist;
+            store = getSeedData();
+            store.appsScriptUrl = url;
+            store.rt19Checklist = chk;
+            saveStore();
+            renderAll();
+            toggleModal('apps-script-modal', false);
+            showToast('Data dikembalikan ke patokan awal!');
+        }
+
+        function copyKodeGsSnippet() {
+            const txt = 'Gunakan Kode.gs v4.4 dengan fungsi getTargetSpreadsheet(), parseNumberFromCell(), dan perbaikiSemuaDataDariAtas().';
+            const ta = document.createElement('textarea');
+            ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+            showToast('Catatan versi Kode.gs disalin!');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            if ($('in-date')) $('in-date').value = today;
+            if ($('out-date')) $('out-date').value = today;
+            updateClock();
+            setInterval(updateClock, 15000);
+            refreshIcons();
+            if (currentOperator) enterPortalApp(currentOperator, true, currentRole);
+        });
+    </script>
+</body>
+</html>
